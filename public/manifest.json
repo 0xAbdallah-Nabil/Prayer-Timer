@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Prayer Timer",
+  "version": "1.0.0",
+  "description": "A prayer timer extension for Egypt cities.",
+  "action": {
+    "default_popup": "index.html"
+  },
+  "permissions": []
+}
