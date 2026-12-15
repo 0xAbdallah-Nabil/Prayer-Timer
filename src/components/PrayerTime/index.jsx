@@ -1,10 +1,14 @@
-function PrayerTime({ name, time }) {
+export default function PrayerTime({ name, time, theme }) {
   return (
-    <div className="flex justify-evenly w-full bg-amber-700/40 rounded-md p-2 border-white/10 hover:bg-black/50 transition">
+    <div
+      className={`flex justify-between px-6 py-3 rounded-md w-full items-center border transition-all duration-300 ${
+        theme === "dark"
+          ? "bg-black/30 border-white/10"
+          : "bg-white/30 border-black/10 "
+      }`}
+    >
       <p>{name}</p>
       <p>{time}</p>
     </div>
   );
 }
-
-export default PrayerTime;
