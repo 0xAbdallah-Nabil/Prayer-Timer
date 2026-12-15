@@ -1,9 +1,16 @@
 import "./App.css";
 import img1 from "./assets/3.jpg";
 import PrayerTime from "./components/PrayerTime";
-import { useTheme } from "../src/context/theme.js";
 import { useAPI } from "./hooks/useAPI.js";
 import { useEffect, useState } from "react";
+
+const PRAYERS = [
+  { key: "Fajr", ar: "الفجر" },
+  { key: "Dhuhr", ar: "الظهر" },
+  { key: "Asr", ar: "العصر" },
+  { key: "Maghrib", ar: "المغرب" },
+  { key: "Isha", ar: "العشاء" },
+];
 
 function handlePmAndAm(time) {
   if (!time) return "";
@@ -18,19 +25,19 @@ function handlePmAndAm(time) {
 const pad = (n) => n.toString().padStart(2, "0");
 
 function App() {
-  const { theme, toggleTheme } = useTheme();
   const { prayerTimes, date, error, loading } = useAPI();
   const [remainingTime, setRemainingTime] = useState("");
+  const [nextPrayer, setNextPrayer] = useState("");
 
   useEffect(() => {
     if (!prayerTimes || !date) return;
 
     const today = date.split("-").reverse().join("-"); // 15-12-2026 -> 2026-12-15
 
-    const times = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"].map((name) => {
-      const [h, m] = prayerTimes[name].split(":");
+    const times = PRAYERS.map((p) => {
+      const [h, m] = prayerTimes[p.key].split(":");
       return {
-        name,
+        ar: p.ar,
         date: new Date(`${today}T${pad(h)}:${m.slice(0, 2)}:00`),
       };
     });
@@ -41,13 +48,16 @@ function App() {
       if (next) return next;
       // بعد العشاء: الفجر بتاع بكرة
       return {
-        name: "Fajr",
+        ar: times[0].ar,
         date: new Date(times[0].date.getTime() + 24 * 60 * 60 * 1000),
       };
     };
 
     const updateRemaining = () => {
-      const diffMs = getNextPrayer().date - new Date();
+      const next = getNextPrayer();
+      const diffMs = next.date - new Date();
+      setNextPrayer(next.ar);
+
       if (diffMs <= 0) return setRemainingTime("00:00:00");
 
       const hours = Math.floor(diffMs / 3600000);
@@ -64,41 +74,18 @@ function App() {
   return (
     <main
       dir="rtl"
-      className={`relative w-[380px] min-h-[560px] flex items-center justify-center bg-center bg-cover transition-all duration-500 ${
-        theme === "dark" ? "text-white" : "text-gray-900"
-      }`}
+      className="relative w-[380px] min-h-[560px] flex items-center justify-center bg-center bg-cover text-white"
       style={{ backgroundImage: `url(${img1})` }}
     >
-      <div
-        className={`absolute inset-0 ${
-          theme === "dark" ? "bg-black/50" : "bg-white/1"
-        } backdrop-blur-sm transition-all duration-500`}
-      ></div>
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
 
       {loading ? (
         <p className="relative z-10 text-2xl">Loading...</p>
       ) : error ? (
         <p className="relative z-10 text-2xl">Error: {error}</p>
       ) : (
-        <div
-          className={`z-10 w-[92%] p-5 flex flex-col items-center rounded-2xl border shadow-2xl transition-all duration-500 ${
-            theme === "dark"
-              ? "bg-white/10 border-white/20"
-              : "bg-black/20 border-black/20"
-          }`}
-        >
-          <button
-            onClick={toggleTheme}
-            className={`toggle text-2xl cursor-pointer rounded-full px-3 py-1 transition-all duration-300 ${
-              theme === "dark"
-                ? "bg-white/10 hover:bg-white/40"
-                : "bg-black/10 hover:bg-black/20"
-            }`}
-          >
-            {theme === "dark" ? "🌞" : "🌙"}
-          </button>
-
-          <div className="flex justify-between items-center w-full mt-2">
+        <div className="z-10 w-[92%] p-5 flex flex-col items-center rounded-2xl border shadow-2xl bg-white/10 border-white/20">
+          <div className="flex justify-between items-center w-full">
             <div className="flex flex-col items-center gap-2">
               <h1 className="text-xl font-semibold">المدينة</h1>
               <p className="px-4 py-2 rounded-md border bg-black/30 border-white/20">
@@ -113,8 +100,10 @@ function App() {
             </div>
           </div>
 
-          <div className="flex flex-col items-center gap-2 my-3">
-            <h2 className="text-lg">الوقت المتبقي</h2>
+          <div className="flex flex-col items-center gap-2 my-4">
+            <h2 className="text-lg text-white font-semibold">
+              متبقي على صلاة <span className="text-yellow-400">{nextPrayer || "..."}</span>
+            </h2>
             <p className="text-3xl font-bold px-6 py-2 rounded-lg border shadow-lg bg-black/40 border-white/20">
               {remainingTime || "--:--:--"}
             </p>
